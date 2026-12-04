@@ -1,0 +1,70 @@
+#!name=微博深度去广告（WQ实测版）
+#!desc=基于本机微博 16.12.0 实测数据定制：彻底拦截新版实时开屏广告（bootrealtime.uve.weibo.com/v3/ad/realtime）、广告监测与素材域（*.biz.weibo.com / *.uve.weibo.com）、红包/浮窗/小红点下发，并深度净化信息流、新版正文页（container_detail）、新版评论流（container_detail_comment）、发现页、视频流与「我的」页推广卡片。
+#!category=去广告
+#!system=ios
+#!arguments=clean_profile_me:1,clean_detail_extra:1,clean_finder_ads:1,debug:0
+#!arguments-desc=clean_profile_me: 1=隐藏「我的」页任务/钻石/装扮/VIP过期横幅等营销卡片，0=保留\nclean_detail_extra: 1=移除正文页「大家都在搜」与评论区 AI 总结推广卡，0=保留\nclean_finder_ads: 1=移除发现页 VIP 广告频道、商业 Banner 与个性化推荐提示卡，0=保留\ndebug: 1=输出脚本日志，0=静默
+
+[Rule]
+# ── 1. 微博实时开屏 & 预加载 & 广告物料域（实测漏网主因！）──
+DOMAIN,bootrealtime.uve.weibo.com,REJECT,pre-matching
+DOMAIN,bootpreload.uve.weibo.com,REJECT,pre-matching
+DOMAIN,sdkapp.uve.weibo.com,REJECT,pre-matching
+DOMAIN,wbapp.uve.weibo.com,REJECT,pre-matching
+DOMAIN,adimg.uve.weibo.com,REJECT,pre-matching
+DOMAIN,datacollection.uve.weibo.com,REJECT,pre-matching
+DOMAIN-SUFFIX,uve.weibo.com,REJECT,pre-matching
+
+# ── 2. 微博商业广告 SDK 监测 / 点击 / 曝光 / 视频 / 素材域（实测全部直连放行！）──
+DOMAIN,sdkmonitor.biz.weibo.com,REJECT,pre-matching
+DOMAIN,sdkaction.biz.weibo.com,REJECT,pre-matching
+DOMAIN,sdkclick.biz.weibo.com,REJECT,pre-matching
+DOMAIN,brandvideo.biz.weibo.com,REJECT,pre-matching
+DOMAIN,kadmimage.biz.weibo.com,REJECT,pre-matching
+DOMAIN,adstrategy.biz.weibo.com,REJECT,pre-matching
+DOMAIN,cheka.biz.weibo.com,REJECT,pre-matching
+DOMAIN,message-xcx-card.biz.weibo.com,REJECT,pre-matching
+DOMAIN,yingxiao.biz.weibo.com,REJECT,pre-matching
+DOMAIN,lingdong.biz.weibo.com,REJECT,pre-matching
+DOMAIN,cpl.biz.weibo.com,REJECT,pre-matching
+DOMAIN,promote.biz.weibo.cn,REJECT,pre-matching
+DOMAIN,biz.weibo.com,REJECT,pre-matching
+
+# ── 3. 微博 & 新浪传统广告域与监测像素 ──
+DOMAIN-SUFFIX,ad.weibo.com,REJECT,pre-matching
+DOMAIN-SUFFIX,ad.weibo.cn,REJECT,pre-matching
+DOMAIN,ad.us.sinaimg.cn,REJECT,pre-matching
+DOMAIN-SUFFIX,mads.sina.com.cn,REJECT,pre-matching
+DOMAIN-SUFFIX,sax.sina.com.cn,REJECT,pre-matching
+DOMAIN-SUFFIX,saxn.sina.com.cn,REJECT,pre-matching
+DOMAIN-SUFFIX,ad.sina.com.cn,REJECT,pre-matching
+DOMAIN,ad4.sina.com.cn,REJECT,pre-matching
+DOMAIN,adbox.sina.com.cn,REJECT,pre-matching
+DOMAIN-SUFFIX,beacon.sina.com.cn,REJECT-TINYGIF,pre-matching
+
+[Map Local]
+# ── 无需上游请求的纯推广 / 红包 / 浮窗 / 开屏接口直接本地空响应 ──
+# 兜底拦截实时/预加载开屏接口（防止 HTTPDNS 或 IP 复用绕过域名规则）
+^https?:\/\/bootrealtime\.uve\.weibo\.com\/v\d+\/ad\/realtime data-type=text data="{\"code\":200,\"ads\":[]}" header="Content-Type: application/json; charset=utf-8" status-code=200
+^https?:\/\/bootpreload\.uve\.weibo\.com\/v\d+\/ad\/preload data-type=text data="{\"code\":200,\"ads\":[]}" header="Content-Type: application/json; charset=utf-8" status-code=200
+^https?:\/\/(?:sdk|wb)app\.uve\.weibo\.com\/(?:interface\/sdk\/sdkad\.php|wbapplua\/wbpullad[^?]*\.lua) data-type=text data="{}" header="Content-Type: application/json; charset=utf-8" status-code=200
+# 首页阅读红包浮窗 / 首页推广气泡 / 顶部热搜轮播推广 / 视频拉新红包 / 广告资源静态图
+^https?:\/\/m?api\.weibo\.c(?:n|om)\/2\/ug\/read\/redpacket\/config data-type=text data="{}" header="Content-Type: application/json; charset=utf-8" status-code=200
+^https?:\/\/m?api\.weibo\.c(?:n|om)\/2\/!\/ug\/home_bubble data-type=text data="{}" header="Content-Type: application/json; charset=utf-8" status-code=200
+^https?:\/\/m?api\.weibo\.c(?:n|om)\/2\/!\/multimedia\/video\/red_package\/ data-type=text data="{}" header="Content-Type: application/json; charset=utf-8" status-code=200
+^https?:\/\/m?api\.weibo\.c(?:n|om)\/2\/remind\/hometab_dot data-type=text data="{}" header="Content-Type: application/json; charset=utf-8" status-code=200
+^https?:\/\/m?api\.weibo\.c(?:n|om)\/2\/search\/finder_nav_polling data-type=text data="{}" header="Content-Type: application/json; charset=utf-8" status-code=200
+^https?:\/\/simg\.s\.weibo\.com\/ads\/ data-type=tiny-gif status-code=200
+
+[Script]
+# ── 精准匹配已知业务接口（含本机实测的新版 container_detail / container_detail_comment / finder / video/flow_* / push/daily）──
+# 故意排除高频无广告接口（playback/batch_get、bullet_screens、longtext_show_batch、addlog_batch 等）以降低 CPU 与内存消耗
+weibo-wq-core = type=http-response,pattern=^https?:\/\/m?api\.weibo\.c(?:n|om)\/2\/(?:statuses\/(?:container_timeline(?:_hot|_unread)?|container_detail(?:_comment)?|container_positive|(?:unread_)?friends(?:\/|_)timeline|(?:friends|video)(?:\/|_)timeline|unread_hot_timeline|unread|extend|video_mixtimeline|repost_timeline|positives\/get|show)|comments\/(?:pic\/)?build_comments|comments\/show|search\/(?:finder|container_timeline|container_discover|realtime)|finder\/finder|searchall|cardlist|page|flowpage|flowlist|container\/asyn|profile\/(?:me|statuses|container_timeline|userinfo)|video\/(?:home_channels|flow_video_list|flow_stream(?:_cache)?|tiny_stream[^?]*|detail_frame|community_tab|remind_info)|stories\/(?:video_stream|home_list)|photo\/(?:recommend_list|info)|service\/picfeed|!\/photos\/pic_recommend_status|live\/media_homelist|messageflow\/notice|push\/daily|remind\/unread_count)(?:\.json)?(?:\?|$),requires-body=1,max-size=2621440,timeout=5,argument="clean_profile_me={{{clean_profile_me}}}&clean_detail_extra={{{clean_detail_extra}}}&clean_finder_ads={{{clean_finder_ads}}}&debug={{{debug}}}",script-path=https://raw.githubusercontent.com/DevCoz/Ruleset/refs/heads/Pv/Js/weibo-noads-wq.js
+
+# ── H5 / 网页版 / 私信 / 会员页去广告 ──
+weibo-wq-web = type=http-response,pattern=^https?:\/\/(?:m\.weibo\.cn|weibo\.com|www\.weibo\.com|api-cloudim\.api\.weibo\.com|new\.vip\.weibo\.cn|card\.weibo\.com)\/,requires-body=1,max-size=2621440,timeout=5,argument="clean_profile_me={{{clean_profile_me}}}&clean_detail_extra={{{clean_detail_extra}}}&clean_finder_ads={{{clean_finder_ads}}}&debug={{{debug}}}",script-path=https://raw.githubusercontent.com/DevCoz/Ruleset/refs/heads/Pv/Js/weibo-noads-wq.js
+
+[MITM]
+hostname = %APPEND% api.weibo.cn, api.weibo.com, mapi.weibo.cn, mapi.weibo.com, *.uve.weibo.com, simg.s.weibo.com, m.weibo.cn, weibo.com, www.weibo.com, api-cloudim.api.weibo.com, new.vip.weibo.cn, card.weibo.com
+h2 = true
+auto-quic-block = true
