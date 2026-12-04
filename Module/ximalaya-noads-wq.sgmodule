@@ -1,0 +1,85 @@
+#!name=喜马拉雅深度去广告（WQ实测版）
+#!desc=基于本机喜马拉雅 9.5.24 沙盒实测定制：切断自研 HTTPDNS（linkeye.ximalaya.com / dns.ximalaya.com）防广告直连公网 IP 绕过；拦截自家广告（adse*/adbehavior*/xdcs-collector*/mkt*）、腾讯音乐 TMEAd（tmead.y.qq.com/tdid.m.qq.com）、广点通 GDT/TGGDT 与京东 JADYun；本地阻断新版 RN 福利弹窗/语音插播广告/营销弹窗，并深度净化启动配置、首页、发现页、新版播放页与「我的」页推广位。
+#!category=去广告
+#!system=ios
+#!arguments=clean_mine_vip:1,clean_discover_h5:1,clean_playpage_rec:1,debug:0
+#!arguments-desc=clean_mine_vip: 1=隐藏「我的」页 VIP 续费/儿童会员推销卡与营销模块，0=保留\nclean_discover_h5: 1=隐藏发现页顶栏活动页 H5 推广 Tab（itemType=8），0=保留\nclean_playpage_rec: 1=移除播放页下方推荐流广告（SMALL_AD/BIG_AD）及 VIP 活动 Tab，0=保留\ndebug: 1=输出脚本日志，0=静默
+
+[Rule]
+# ── 1. 切断喜马拉雅自研 HTTPDNS 调度（实测 adse/adsehera/xdcs-collector 通过此通道拿到真实公网 IP 绕过域名拦截！）──
+DOMAIN,linkeye.ximalaya.com,REJECT,pre-matching
+DOMAIN,dns.ximalaya.com,REJECT,pre-matching
+DOMAIN,gslbali.ximalaya.com,REJECT,pre-matching
+# 喜马拉雅内置硬编码 DNSPod 兜底解析（WBDNSCacheConfigFileV2.json）
+URL-REGEX,^http:\/\/119\.29\.29\.29\/d\?.*ximalaya\.com,REJECT
+
+# ── 2. 喜马拉雅自家广告投放 / 贴片音频 / 行为监测 / 埋点上报（含 hera & wsa 通道）──
+DOMAIN,ad.ximalaya.com,REJECT,pre-matching
+DOMAIN,adse.ximalaya.com,REJECT,pre-matching
+DOMAIN,adse-v2.ximalaya.com,REJECT,pre-matching
+DOMAIN,adse.wsa.ximalaya.com,REJECT,pre-matching
+DOMAIN,adsehera.ximalaya.com,REJECT,pre-matching
+DOMAIN,adsebs.ximalaya.com,REJECT,pre-matching
+DOMAIN,adbehavior.ximalaya.com,REJECT,pre-matching
+DOMAIN,adbehavior.wsa.ximalaya.com,REJECT,pre-matching
+DOMAIN,adbehaviorhera.ximalaya.com,REJECT,pre-matching
+DOMAIN,ad-incentive.ximalaya.com,REJECT,pre-matching
+DOMAIN,xdcs-collector.ximalaya.com,REJECT,pre-matching
+DOMAIN,xdcs-collectorhera.ximalaya.com,REJECT,pre-matching
+DOMAIN,vip-collector.ximalaya.com,REJECT,pre-matching
+DOMAIN,open.ximalaya.com,REJECT,pre-matching
+DOMAIN,upos-app.ximalaya.com,REJECT,pre-matching
+DOMAIN,location.ximalaya.com,REJECT,pre-matching
+# 营销品牌/音频广告素材 CDN（WBDNSCacheConfigFileV2.json 实测）
+DOMAIN,mktbrand.cos.tx.xmcdn.com,REJECT,pre-matching
+DOMAIN,mktsound.cos.tx.xmcdn.com,REJECT,pre-matching
+
+# ── 3. 腾讯音乐 TMEAd 混合广告 SDK + 图灵盾指纹（实测 Library/TMEAdHybrid 缓存 131KB 真实广告！）──
+DOMAIN,tmead.y.qq.com,REJECT,pre-matching
+DOMAIN,tmeadcomm.y.qq.com,REJECT,pre-matching
+DOMAIN,ad.y.qq.com,REJECT,pre-matching
+DOMAIN,splash.y.qq.com,REJECT,pre-matching
+DOMAIN,tdid.m.qq.com,REJECT,pre-matching
+
+# ── 4. 腾讯广点通 GDT / TGGDT（实测 TMEAdHybrid/280030101#1 与 tencent_gdtmob / tencent_tggdtmob 活跃请求）──
+DOMAIN-SUFFIX,gdt.qq.com,REJECT,pre-matching
+DOMAIN-SUFFIX,gdtimg.com,REJECT,pre-matching
+DOMAIN-SUFFIX,ugdtimg.com,REJECT,pre-matching
+DOMAIN,pgdt.gtimg.cn,REJECT,pre-matching
+DOMAIN-SUFFIX,bvglb.com,REJECT,pre-matching
+DOMAIN-SUFFIX,qrstuvwxyzab.com,REJECT,pre-matching
+
+# ── 5. 京东 JADYun 广告 SDK（实测 com.gemd.iting.plist JADYunSDK/2.5.4）──
+DOMAIN,dsp-x.jd.com,REJECT,pre-matching
+DOMAIN,jzt.jd.com,REJECT,pre-matching
+DOMAIN,xlog.jd.com,REJECT,pre-matching
+DOMAIN,janapi.jd.com,REJECT,pre-matching
+
+# ── 6. 实时广告接口兜底 ──
+URL-REGEX,^https?:\/\/[^\/]+\.ximalaya\.com\/api\/v\d+\/adRealTime,REJECT
+
+[Map Local]
+# ── 纯广告 / 福利弹窗 / 语音插播广告 / 活动弹窗 / 激励广告接口：直接本地空响应 ──
+# 实时广告与声音贴片广告兜底（防 IP/多子域绕过）
+^https?:\/\/[^\/]+\.ximalaya\.com\/(?:soundPatch|ting\/ad|ad\/|api\/v\d+\/adRealTime) data-type=text data="{\"ret\":0,\"data\":[]}" header="Content-Type: application/json; charset=utf-8" status-code=200
+# 首页 RN 福利/签到广告弹窗（实测 rn_ad_modals.bundle）
+^https?:\/\/[^\/]+\.ximalaya\.com\/incentive\/ting\/(?:welfare\/getWelfareHomeRnPopInfo|reportWelfarePopup) data-type=text data="{\"ret\":0,\"data\":{\"success\":false}}" header="Content-Type: application/json; charset=utf-8" status-code=200
+# 播放页语音插播广告匹配 & 123 活动组件（实测 rn_player_page_v2.bundle -> xxm.ximalaya.com）
+^https?:\/\/[^\/]+\.ximalaya\.com\/xmkp-xm-provider-mobile\/(?:tellStory\/voiceAdMatch|activity123\/component\/) data-type=text data="{\"ret\":0,\"data\":null}" header="Content-Type: application/json; charset=utf-8" status-code=200
+# 促销/中秋/会员预售弹窗与奖励弹窗（实测 mot_midautumn_active_popup / yx_listen-receive）
+^https?:\/\/[^\/]+\.ximalaya\.com\/business-sale-promotion-guide-mobile-web\/popup\/ data-type=text data="{\"ret\":0,\"data\":null}" header="Content-Type: application/json; charset=utf-8" status-code=200
+^https?:\/\/[^\/]+\.ximalaya\.com\/business-marketing-fragment\/reward\/pop data-type=text data="{\"ret\":0,\"data\":null}" header="Content-Type: application/json; charset=utf-8" status-code=200
+^https?:\/\/[^\/]+\.ximalaya\.com\/business-vip-presale-mobile-web\/zmGo\/show\/window data-type=text data="{\"ret\":0,\"data\":null}" header="Content-Type: application/json; charset=utf-8" status-code=200
+# 播放页推荐资源位推广卡 & 引导浮层（实测 rn_player_page_v2.bundle）
+^https?:\/\/[^\/]+\.ximalaya\.com\/mobile-playpage\/playpage\/recommend\/resource\/allocation\/ data-type=text data="{\"ret\":0,\"data\":[]}" header="Content-Type: application/json; charset=utf-8" status-code=200
+# 首页互动推荐气泡/问卷/挽留配置（实测 xmSugConfigSaveKey）
+^https?:\/\/[^\/]+\.ximalaya\.com\/mobile-category\/v\d+\/short\/content\/(?:queryPaintPoint|feedbackPanel) data-type=text data="{\"ret\":0,\"data\":{}}" header="Content-Type: application/json; charset=utf-8" status-code=200
+
+[Script]
+# ── 深度净化核心业务 JSON 响应（避免无广告音频流与图片进脚本）──
+ximalaya-wq-core = type=http-response,pattern=^https?:\/\/(?:mobile|mobilehera|mobwsa|mobile-alt|m|mwsa|m-alt|live|livewsa|search|searchwsa|api|xxm)\.ximalaya\.com\/(?:football-portal\/diff2\/batch|focus-mobile\/|discovery-feed\/v\d+\/|discovery-category\/(?:v\d+\/category\/|channel\/queryPageTopInfo)|mobile-playpage\/(?:playpage\/(?:tabs\/v\d+\/|recommendInfoFeed\/|recommendContent|recommendTag\/)|view\/)|mobile-user\/(?:v\d+\/homePage|homePage\/module\/sidebar)|business-vip-aggregation-channel-web\/|mobile-album\/v\d+\/album|search-web\/|mobile-category\/v\d+\/short\/content\/queryCard),requires-body=1,max-size=2621440,timeout=5,argument="clean_mine_vip={{{clean_mine_vip}}}&clean_discover_h5={{{clean_discover_h5}}}&clean_playpage_rec={{{clean_playpage_rec}}}&debug={{{debug}}}",script-path=https://raw.githubusercontent.com/DevCoz/Ruleset/refs/heads/Pv/Js/ximalaya-noads-wq.js
+
+[MITM]
+hostname = %APPEND% mobile.ximalaya.com, mobilehera.ximalaya.com, mobwsa.ximalaya.com, mobile-alt.ximalaya.com, m.ximalaya.com, mwsa.ximalaya.com, m-alt.ximalaya.com, live.ximalaya.com, livewsa.ximalaya.com, search.ximalaya.com, searchwsa.ximalaya.com, api.ximalaya.com, xxm.ximalaya.com, mermaid.ximalaya.com
+h2 = true
+auto-quic-block = true
