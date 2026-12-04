@@ -1,4 +1,4 @@
-#!name=微博深度去广告（WQ实测版）
+#!name=微博去广告（WQ实测版）
 #!desc=基于本机微博 16.12.0 实测数据定制：彻底拦截新版实时开屏广告（bootrealtime.uve.weibo.com/v3/ad/realtime）、广告监测与素材域（*.biz.weibo.com / *.uve.weibo.com）、红包/浮窗/小红点下发，并深度净化信息流、新版正文页（container_detail）、新版评论流（container_detail_comment）、发现页、视频流与「我的」页推广卡片。
 #!category=去广告
 #!system=ios
