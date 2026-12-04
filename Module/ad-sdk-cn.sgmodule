@@ -1,6 +1,6 @@
 #!name=广告 SDK 域名拦截
 #!desc=穿山甲/Pangle、优量汇 GDT、百度联盟、快手、Sigmob、BeiZi、UBiX、AdGain、京东、ToBid
-#!category=BetaModule
+#!category=去广告
 
 [Rule]
 # ── 穿山甲 / Pangle / CSJ（字节跳动）
