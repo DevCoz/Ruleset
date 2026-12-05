@@ -1,0 +1,72 @@
+#!name=腾讯动漫深度去广告（WQ实测版）
+#!desc=基于本机腾讯动漫 13.2.5 沙盒实测定制：拦截四套广告与聚合 SDK（广点通 GDT、腾讯 AMS/l.qq.com、穿山甲 CSJ/BUAdSDK、Taku/TopOn/AnyThink）、DKDynamicSDK 开屏/激励模板 CDN、第三方曝光监测与游戏中心素材，并净化 i.ac.qq.com 开屏配置、首页活动 Tab、「我的」页广点通广告卡及挽留礼包弹窗。
+#!category=去广告
+#!system=ios
+#!arguments=clean_mine_extra:1,clean_home_h5:1,clean_popups:1,debug:0
+#!arguments-desc=clean_mine_extra: 1=隐藏「我的」页 V 会员推广卡、游戏中心、福利组合卡与周边商城入口（保留阅读历史/下载/基础设置），0=仅清广告卡\nclean_home_h5: 1=隐藏首页顶栏 ovact 活动 H5 Tab 与精选页游戏/商城入口，0=保留\nclean_popups: 1=屏蔽 V 会员挽留礼包、阅读页付费横幅与活动弹窗，0=保留\ndebug: 1=输出 i.ac.qq.com 命中路径与清理日志（方便后续按实测接口微调），0=静默
+
+[Rule]
+# ── 1. Taku / TopOn / AnyThink 广告聚合平台（实测 default_boot_ad_taku_state=1，原规则漏掉 toponad/takuad！）──
+DOMAIN-SUFFIX,anythinktech.com,REJECT,pre-matching
+DOMAIN-SUFFIX,toponad.com,REJECT,pre-matching
+DOMAIN-SUFFIX,toponadss.com,REJECT,pre-matching
+DOMAIN-SUFFIX,takuad.com,REJECT,pre-matching
+
+# ── 2. 腾讯 AMS / 广点通 GDT / Tangram 动态开屏与激励模板 CDN（实测 GDT/OrderCache & DKDynamicSDK 全部直连！）──
+DOMAIN,c.l.qq.com,REJECT,pre-matching
+DOMAIN,p.l.qq.com,REJECT,pre-matching
+DOMAIN,lives.l.qq.com,REJECT,pre-matching
+DOMAIN,monitor.l.qq.com,REJECT,pre-matching
+DOMAIN,ad.mmbiz.oa.com,REJECT,pre-matching
+DOMAIN,amsweb-cdn-gz-1258344696.file.myqcloud.com,REJECT,pre-matching
+DOMAIN,wallpaper-1258344696.file.myqcloud.com,REJECT,pre-matching
+DOMAIN-SUFFIX,gdt.qq.com,REJECT,pre-matching
+DOMAIN-SUFFIX,e.qq.com,REJECT,pre-matching
+DOMAIN-SUFFIX,gdtimg.com,REJECT,pre-matching
+DOMAIN-SUFFIX,ugdtimg.com,REJECT,pre-matching
+DOMAIN,pgdt.gtimg.cn,REJECT,pre-matching
+DOMAIN,ads.privacy.qq.com,REJECT,pre-matching
+
+# ── 3. 穿山甲 CSJ / BUAdSDK（实测 default_boot_ad_csj_open_state=2，settings_ads_url 指向 pangolin-sdk-toutiao.com）──
+DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT,pre-matching
+DOMAIN-SUFFIX,pangolin-sdk-toutiao-b.com,REJECT,pre-matching
+DOMAIN-SUFFIX,pangolin-dsp-toutiao.com,REJECT,pre-matching
+DOMAIN-SUFFIX,pangolin-dsp-toutiao-b.com,REJECT,pre-matching
+DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT,pre-matching
+DOMAIN-SUFFIX,pglstatp-sdk-toutiao.com,REJECT,pre-matching
+DOMAIN-SUFFIX,pglstatp-snssdk-toutiao.com,REJECT,pre-matching
+DOMAIN-SUFFIX,csjplatform.com,REJECT,pre-matching
+DOMAIN,mon.zijieapi.com,REJECT,pre-matching
+DOMAIN,tnc3-bjlgy.zijieapi.com,REJECT,pre-matching
+
+# ── 4. 腾讯动漫第三方广告监测 & 反作弊指纹 & 游戏中心素材（实测 GDT/OrderCache、H5RequestControl、MyDefaultData）──
+DOMAIN,e.cn.miaozhen.com,REJECT,pre-matching
+DOMAIN,tytx.m.cn.miaozhen.com,REJECT,pre-matching
+DOMAIN,tfc.alimama.com,REJECT,pre-matching
+DOMAIN,gxb.mmstat.com,REJECT,pre-matching
+DOMAIN,ccc-x.jd.com,REJECT,pre-matching
+DOMAIN,publiclog.zhiyan.tencent-cloud.net,REJECT,pre-matching
+DOMAIN,mazu.m.qq.com,REJECT,pre-matching
+DOMAIN,tdid.m.qq.com,REJECT,pre-matching
+DOMAIN,gameapp-1252317822.file.myqcloud.com,REJECT,pre-matching
+
+# ── 5. 腾讯动漫数据埋点与追踪（灯塔 Beacon / 统计上报，不影响漫画正文与登录）──
+DOMAIN,oth.eve.mdt.qq.com,REJECT,pre-matching
+DOMAIN,oth.str.mdt.qq.com,REJECT,pre-matching
+DOMAIN,h.trace.qq.com,REJECT,pre-matching
+DOMAIN,btrace.qq.com,REJECT,pre-matching
+
+[Map Local]
+# ── 腾讯动漫 H5 游戏中心与抽奖活动页阻断（实测 Tabs.info & MyDefaultData.txt & weex）──
+^https?:\/\/m\.ac\.qq\.com\/event\/gameCenter\d*\/ data-type=text data="" status-code=200
+^https?:\/\/m\.ac\.qq\.com\/event\/chestLottery\/ data-type=text data="" status-code=200
+
+[Script]
+# ── 净化腾讯动漫主 API 网关 i.ac.qq.com（ApiBaseUrl=https://i.ac.qq.com，实测自 AppGroup plist）──
+# 自动识别 JSON 响应（图片/二进制/超限响应直接透传，不影响漫画章节阅读）
+txcomic-wq-api = type=http-response,pattern=^https?:\/\/i\.ac\.qq\.com\/,requires-body=1,max-size=2621440,timeout=5,argument="clean_mine_extra={{{clean_mine_extra}}}&clean_home_h5={{{clean_home_h5}}}&clean_popups={{{clean_popups}}}&debug={{{debug}}}",script-path=https://raw.githubusercontent.com/DevCoz/Ruleset/refs/heads/Pv/Js/txcomic-noads-wq.js
+
+[MITM]
+hostname = %APPEND% i.ac.qq.com, m.ac.qq.com
+h2 = true
+auto-quic-block = true
