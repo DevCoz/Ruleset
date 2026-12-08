@@ -1,4 +1,4 @@
-#!name=腾讯动漫深度去广告（WQ实测版）
+#!name=腾讯动漫去广告（WQ实测版）
 #!desc=基于本机腾讯动漫 13.2.5 沙盒实测定制：拦截四套广告与聚合 SDK（广点通 GDT、腾讯 AMS/l.qq.com、穿山甲 CSJ/BUAdSDK、Taku/TopOn/AnyThink）、DKDynamicSDK 开屏/激励模板 CDN、第三方曝光监测与游戏中心素材，并净化 i.ac.qq.com 开屏配置、首页活动 Tab、「我的」页广点通广告卡及挽留礼包弹窗。
 #!category=去广告
 #!system=ios
