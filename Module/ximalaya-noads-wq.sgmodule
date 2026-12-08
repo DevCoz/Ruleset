@@ -1,4 +1,4 @@
-#!name=喜马拉雅深度去广告（WQ实测版）
+#!name=喜马拉雅去广告（WQ实测版）
 #!desc=基于本机喜马拉雅 9.5.24 沙盒实测定制：切断自研 HTTPDNS（linkeye.ximalaya.com / dns.ximalaya.com）防广告直连公网 IP 绕过；拦截自家广告（adse*/adbehavior*/xdcs-collector*/mkt*）、腾讯音乐 TMEAd（tmead.y.qq.com/tdid.m.qq.com）、广点通 GDT/TGGDT 与京东 JADYun；本地阻断新版 RN 福利弹窗/语音插播广告/营销弹窗，并深度净化启动配置、首页、发现页、新版播放页与「我的」页推广位。
 #!category=去广告
 #!system=ios
