@@ -24,17 +24,6 @@ DOMAIN,gdt.qq.com,REJECT,extended-matching,pre-matching
 # 快看漫画
 URL-REGEX,^https?://api\.kkmh\.com/.+(ad|advertisement)/,REJECT
 
-# 喜马拉雅
-DOMAIN,adsehera.ximalaya.com,REJECT
-DOMAIN,adse.wsa.ximalaya.com,REJECT
-DOMAIN,adbehavior.ximalaya.com,REJECT
-DOMAIN,adbehavior.wsa.ximalaya.com,REJECT
-DOMAIN,ad.ximalaya.com,REJECT
-DOMAIN,adse.ximalaya.com,REJECT
-DOMAIN,adse-v2.ximalaya.com,REJECT
-DOMAIN,open.ximalaya.com,REJECT
-DOMAIN,upos-app.ximalaya.com,REJECT
-
 [Map Local]
 # 开屏广告  //api.douban.com
 ^https:\/\/api\.douban\.com\/v\d\/app_ads\/splash data-type=text data="{}" status-code=200
