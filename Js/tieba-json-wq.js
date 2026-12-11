@@ -78,7 +78,7 @@
         return JSON.stringify(obj).replace(BIG_RESTORE_RE, '$1');
     }
 
-    // ─── /c/s/sync 开关表（结合本机 data.db 751 键实测）─────────────────────────
+    // ─── /c/s/sync 开关表（结合本机 data.db 751 键 + 真实 /c/s/sync 响应实测）────────
     var SYNC_DISABLE_SWITCHES = {
         platform_csj_init: 1,
         platform_ks_init: 1,
@@ -91,13 +91,20 @@
         platform_sigmob_init: 1,
         platform_jad_init: 1,
         ad_baichuan_open: 1,
+        '12_30_fun_sdk_init_switch': 1,
+        splash_ad_gdt_switch: 1,
         ios_use_mobadsdk_splash: 1,
         ios_enable_funAd_background_switch: 1,
         ios_hot_splash_ad_request_config: 1,
         request_plg_splash_ad_switch: 1,
         video_bear_flow_switch: 1,
+        ios_show_swangame_enable: 1,
+        ad_sale_spread_icon: 1,
         ad_log_open: 1,
-        ad_stlog_switch: 1
+        ad_stlog_switch: 1,
+        third_ad_download_log_switch: 1,
+        ios_use_httpdnssdk: 1,
+        android_use_httpdnssdk_new: 1
     };
 
     function handleSync(body) {
@@ -189,6 +196,39 @@
                 sf.screen_fill_advertisement_plg_ad_bidding = 0;
                 n++;
             }
+        }
+
+        // 5.5 实测 /c/s/sync 中的 ad_adsense（含 ssp_ad_conf 竞价配置与 afd_sync_config）、adload_config、home_screen_ad
+        if (isObj(body.ad_adsense)) {
+            if (isArr(body.ad_adsense.ssp_ad_conf) && body.ad_adsense.ssp_ad_conf.length) {
+                body.ad_adsense.ssp_ad_conf = [];
+                n++;
+            }
+            if (isObj(body.ad_adsense.action_control)) {
+                body.ad_adsense.action_control = {};
+                n++;
+            }
+            if (body.ad_adsense.ad_collect_switch && body.ad_adsense.ad_collect_switch !== '0') {
+                body.ad_adsense.ad_collect_switch = '0';
+                n++;
+            }
+        }
+        if (isObj(body.adload_config)) {
+            if (body.adload_config.ad_feed_ad_home_blocked !== '1') { body.adload_config.ad_feed_ad_home_blocked = '1'; n++; }
+            if (body.adload_config.ad_feed_ad_frs_blocked !== '1') { body.adload_config.ad_feed_ad_frs_blocked = '1'; n++; }
+            if (body.adload_config.ad_feed_ad_pb_blocked !== '1') { body.adload_config.ad_feed_ad_pb_blocked = '1'; n++; }
+        }
+        if (isObj(body.home_screen_ad)) {
+            body.home_screen_ad = null;
+            n++;
+        }
+        if (body.ad_num_competition_frs && body.ad_num_competition_frs !== '0') {
+            body.ad_num_competition_frs = '0';
+            n++;
+        }
+        if (body.ad_num_competition_personalize && body.ad_num_competition_personalize !== '0') {
+            body.ad_num_competition_personalize = '0';
+            n++;
         }
 
         // 6. 强制关闭贴吧私有长连接 Socket（否则帖子/吧内流量绕过 HTTPS 不进 Surge）

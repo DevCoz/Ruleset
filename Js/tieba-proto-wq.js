@@ -238,6 +238,7 @@
 
     // ─── 业务子消息判定与净化规则 ───────────────────────────────────────────────
     var stats = {
+        appDropped: 0,
         goods: 0,
         liveAd: 0,
         pbBannerAd: 0,
@@ -252,7 +253,7 @@
         liveAnswer: 0
     };
 
-    // App 消息：删除 #30 goods_info[] 与 #38 live_ad
+    // App 消息：删除 #30 goods_info[] 与 #38 live_ad（用于需保留壳结构或普通非广告项时）
     function cleanApp(buf, start, end) {
         return transformMessage(buf, start, end, function (f) {
             if (f.no === 30) { stats.goods++; return false; }
@@ -261,28 +262,29 @@
         });
     }
 
-    // BannerList 消息：清理 #1 app[]，清理 #5 pb_banner_ad（或整块删除）
-    function cleanBannerList(buf, start, end, dropPbBannerAd) {
+    // BannerList 消息：彻底清空 #1 app[]（游戏下载/应用推广卡，如三国杀 OL 等 App 推广）与 #5 pb_banner_ad
+    function cleanBannerList(buf, start, end, dropAllApps) {
         return transformMessage(buf, start, end, function (f) {
             if (f.no === 1 && f.wt === 2) {
-                return cleanApp(buf, f.valStart, f.valEnd);
-            }
-            if (f.no === 5 && f.wt === 2) {
-                if (dropPbBannerAd) {
-                    stats.pbBannerAd++;
+                if (dropAllApps) {
+                    stats.appDropped++;
                     return false;
                 }
                 return cleanApp(buf, f.valStart, f.valEnd);
+            }
+            if (f.no === 5 && f.wt === 2) {
+                stats.pbBannerAd++;
+                return false;
             }
             return null;
         });
     }
 
-    // ForumInfo 消息：清理 #33 banner_list
+    // ForumInfo 消息：清理 #33 banner_list（删除吧内应用/游戏推广卡 app[] 与 pb_banner_ad）
     function cleanForumInfo(buf, start, end) {
         return transformMessage(buf, start, end, function (f) {
             if (f.no === 33 && f.wt === 2) {
-                return cleanBannerList(buf, f.valStart, f.valEnd, false);
+                return cleanBannerList(buf, f.valStart, f.valEnd, true);
             }
             return null;
         });
@@ -402,7 +404,7 @@
     function handlePbPage(buf) {
         return wrapResIdl(buf, function (b, s, e) {
             return transformMessage(b, s, e, function (f) {
-                if (f.no === 12 && f.wt === 2) return cleanBannerList(b, f.valStart, f.valEnd, false);
+                if (f.no === 12 && f.wt === 2) return cleanBannerList(b, f.valStart, f.valEnd, true);
                 if (f.no === 55 && f.wt === 2 && hasLiveId(b, f.valStart, f.valEnd)) { stats.recomAla++; return false; }
                 if (f.no === 6 && f.wt === 2) return cleanPost(b, f.valStart, f.valEnd);
                 return null;
@@ -420,19 +422,20 @@
         });
     }
 
-    // 4. ad/getFeedAd (GetFeedAdDataRes: #1 recom / #2 frs / #3 pb_banner / #4 pb_comment)
+    // 4. ad/getFeedAd (GetFeedAdDataRes: #1 recom / #2 frs / #3 pb_banner / #4 pb_comment — 纯广告池，直接清空全部槽位！)
     function handleGetFeedAd(buf) {
         return wrapResIdl(buf, function (b, s, e) {
             return transformMessage(b, s, e, function (f) {
                 if ((f.no === 1 || f.no === 2 || f.no === 3 || f.no === 4) && f.wt === 2) {
-                    return cleanApp(b, f.valStart, f.valEnd);
+                    stats.appDropped++;
+                    return false;
                 }
                 return null;
             });
         });
     }
 
-    // 5. b/ad/adBid (AdBidDataRes: #1 banner_list -> 清 app.goods_info 且整删 #5 pb_banner_ad)
+    // 5. b/ad/adBid (AdBidDataRes: #1 banner_list — 纯广告竞价接口，清空所有 app[] 与 pb_banner_ad！)
     function handleAdBid(buf) {
         return wrapResIdl(buf, function (b, s, e) {
             return transformMessage(b, s, e, function (f) {
@@ -446,7 +449,7 @@
     function handlePersonalized(buf) {
         return wrapResIdl(buf, function (b, s, e) {
             return transformMessage(b, s, e, function (f) {
-                if (f.no === 9 && f.wt === 2) return cleanBannerList(b, f.valStart, f.valEnd, false);
+                if (f.no === 9 && f.wt === 2) return cleanBannerList(b, f.valStart, f.valEnd, true);
                 if (f.no === 2 && f.wt === 2 && shouldDropThread(b, f.valStart, f.valEnd, FILTER_VIDEO)) return false;
                 if (f.no === 17) { stats.liveAnswer++; return false; }
                 return null;
@@ -458,7 +461,7 @@
     function handleThreadList(buf) {
         return wrapResIdl(buf, function (b, s, e) {
             return transformMessage(b, s, e, function (f) {
-                if (f.no === 3 && f.wt === 2) return cleanBannerList(b, f.valStart, f.valEnd, false);
+                if (f.no === 3 && f.wt === 2) return cleanBannerList(b, f.valStart, f.valEnd, true);
                 return null;
             });
         });
@@ -468,7 +471,10 @@
     function handleGeneralTabList(buf) {
         return wrapResIdl(buf, function (b, s, e) {
             return transformMessage(b, s, e, function (f) {
-                if (f.no === 10 && f.wt === 2) return cleanApp(b, f.valStart, f.valEnd);
+                if (f.no === 10 && f.wt === 2) {
+                    stats.appDropped++;
+                    return false;
+                }
                 return null;
             });
         });
