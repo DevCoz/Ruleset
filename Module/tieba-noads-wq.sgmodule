@@ -1,4 +1,4 @@
-#!name=百度贴吧深度去广告（WQ实测版）
+#!name=百度贴吧去广告（WQ实测版）
 #!desc=基于本机百度贴吧 12.96+ 沙盒实测定制：全面补齐此前直连放行的百度 NAD/AFD 开屏投放域（afd.baidu.com / afdconf.baidu.com / pn.baidu.com）、开屏曝光/埋点域（sp0.baidu.com/bp.php / hmma / nsclick / miao）、快手联盟 CDN（adukwai.com / adbkwai.com）、UBiX 广告 SDK（ubixai.com / ubixioe.com）、百度 HTTPDNS 绕过防线、贴吧混合广告弹窗 H5（hybrid-business-ad）及双协议（JSON + Protobuf）深度净化；默认关闭贴吧长连接 Socket 与所有广告 SDK 初始化。
 #!category=去广告
 #!system=ios
