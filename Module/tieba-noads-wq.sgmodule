@@ -1,4 +1,4 @@
-#!name=百度贴吧去广告（WQ实测版）
+#!name=百度贴吧深度去广告（WQ实测版）
 #!desc=基于本机百度贴吧 12.96+ 沙盒实测定制：全面补齐此前直连放行的百度 NAD/AFD 开屏投放域（afd.baidu.com / afdconf.baidu.com / pn.baidu.com）、开屏曝光/埋点域（sp0.baidu.com/bp.php / hmma / nsclick / miao）、快手联盟 CDN（adukwai.com / adbkwai.com）、UBiX 广告 SDK（ubixai.com / ubixioe.com）、百度 HTTPDNS 绕过防线、贴吧混合广告弹窗 H5（hybrid-business-ad）及双协议（JSON + Protobuf）深度净化；默认关闭贴吧长连接 Socket 与所有广告 SDK 初始化。
 #!category=去广告
 #!system=ios
@@ -10,6 +10,8 @@
 DOMAIN,afd.baidu.com,REJECT,pre-matching
 DOMAIN,afdconf.baidu.com,REJECT,pre-matching
 DOMAIN,pn.baidu.com,REJECT,pre-matching
+DOMAIN,cover.baidu.com,REJECT,pre-matching
+DOMAIN,sofire.baidu.com,REJECT,pre-matching
 DOMAIN,nadvideo2.baidu.com,REJECT,pre-matching
 DOMAIN,dup.baidustatic.com,REJECT,pre-matching
 DOMAIN,cpro.baidustatic.com,REJECT,pre-matching
@@ -54,17 +56,19 @@ DOMAIN,datasink.paydxm.com,REJECT,pre-matching
 # ── 百度 NAD 开屏视频曝光回调 & 开屏广告视频/Lottie 物料兜底（实测 NADSplashPool.data）──
 ^https?:\/\/sp0\.baidu\.com\/9q9JcDHa2gU2pMbgoY3K\/bp\.php data-type=tiny-gif status-code=200
 ^https?:\/\/dss\d+\.bdstatic\.com\/-0U0bnSm1A5BphGlnYG\/(?:cae-legoup-video-target|tam-ogel)\/ data-type=text data="" status-code=200
+# ── 贴吧广告日志上报拦截（实测 Logbook/Recent 频繁上报 /c/s/adNewLog）──
+^https?:\/\/(?:tiebac|c\.tieba)\.baidu\.com\/c\/s\/adNewLog data-type=text data="" status-code=200
 # ── 贴吧离线混合商业广告页 & 营销弹窗页阻断（实测 WebKitCacheRoot/hybrid-business-ad）──
 ^https?:\/\/tieba\.baidu\.com\/mo\/q\/hybrid-business-ad\/(?:618adPopup|awardPopup|bountyTask|brand|brand2) data-type=text data="" status-code=200
 ^https?:\/\/tieba\.baidu\.com\/mo\/q\/hybrid-main-dialog\/(?:jingdong|frsTaskDialog|taskWinPopup|punchTaskPopup|goodsChooseDialog|starFlipCard|commonFlipCard|genericFlipCard|springFlipCard|npsSecondaryPopup) data-type=text data="" status-code=200
 ^https?:\/\/tieba\.baidu\.com\/mo\/q\/worldcupredpacket data-type=text data="" status-code=200
 
 [Script]
-# ── 1. 贴吧 JSON 协议净化（实测增强版：关闭 UBiX/GDT/CSJ/KS/BQT 初始化、关停 Bear/PLG/Fun 开屏与云弹窗、强制关闭 LCS 长连接、净化贴吧列表/正文/看图/弹窗）──
-tieba-wq-json = type=http-response,pattern=^https?:\/\/(?:tiebac|c\.tieba|tieba)\.baidu\.com\/(?:c\/(?:s\/sync|f\/(?:ad\/getSplashAd|frs\/(?:page|threadlist|generalTabList)|pb\/(?:pic)?page|excellent\/personalized|dialog\/showDialog))(?:\?|$)|tiebaads\/commonbatch\?),requires-body=1,max-size=2621440,timeout=5,argument="filter_video={{{filter_video}}}&clean_yundialog={{{clean_yundialog}}}&debug={{{debug}}}",script-path=https://raw.githubusercontent.com/DevCoz/Ruleset/refs/heads/Pv/Js/tieba-json-wq.js
+# ── 1. 贴吧 JSON 协议净化（关键：所有 JSON 接口均以 $ 锚定无 query，或仅允许不含 cmd= 的 query，防止抢占下方 Protobuf 脚本的首条命中！）──
+tieba-wq-json = type=http-response,pattern=^https?:\/\/(?:tiebac|c\.tieba|tieba)\.baidu\.com\/(?:c\/(?:s\/sync|f\/(?:ad\/getSplashAd|frs\/(?:page|threadlist|generalTabList)|pb\/(?:pic)?page|excellent\/personalized|dialog\/showDialog))(?:$|\?(?!.*cmd=))|tiebaads\/commonbatch\?),requires-body=1,max-size=2621440,timeout=5,argument="filter_video={{{filter_video}}}&clean_yundialog={{{clean_yundialog}}}&debug={{{debug}}}",script-path=https://raw.githubusercontent.com/DevCoz/Ruleset/refs/heads/Pv/Js/tieba-json-wq.js
 
 # ── 2. 贴吧 Protobuf 协议净化（零依赖手写 Wire-Level 二进制剪枝，无损保留全部未知字段，支持 frs/page、pb/page(302001+309751)、adBid、getFeedAd、personalized、threadlist、generalTabList）──
-tieba-wq-proto = type=http-response,pattern=^https?:\/\/(?:tiebac|c\.tieba)\.baidu\.com\/c\/(?:b\/ad\/adBid|f\/(?:frs\/(?:page|threadlist|generalTabList)|ad\/getFeedAd|pb\/page|excellent\/personalized))\?cmd,requires-body=1,binary-body-mode=1,max-size=-1,timeout=10,argument="filter_video={{{filter_video}}}&debug={{{debug}}}",script-path=https://raw.githubusercontent.com/DevCoz/Ruleset/refs/heads/Pv/Js/tieba-proto-wq.js
+tieba-wq-proto = type=http-response,pattern=^https?:\/\/(?:tiebac|c\.tieba)\.baidu\.com\/c\/(?:b\/ad\/adBid|f\/(?:frs\/(?:page|threadlist|generalTabList)|ad\/getFeedAd|pb\/page|excellent\/personalized))\?.*cmd=,requires-body=1,binary-body-mode=1,max-size=-1,timeout=10,argument="filter_video={{{filter_video}}}&debug={{{debug}}}",script-path=https://raw.githubusercontent.com/DevCoz/Ruleset/refs/heads/Pv/Js/tieba-proto-wq.js
 
 [MITM]
 hostname = %APPEND% tiebac.baidu.com, c.tieba.baidu.com, tieba.baidu.com, sp0.baidu.com, dss0.bdstatic.com
