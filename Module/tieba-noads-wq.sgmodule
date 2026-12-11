@@ -1,0 +1,72 @@
+#!name=百度贴吧去广告（WQ实测版）
+#!desc=基于本机百度贴吧 12.96+ 沙盒实测定制：全面补齐此前直连放行的百度 NAD/AFD 开屏投放域（afd.baidu.com / afdconf.baidu.com / pn.baidu.com）、开屏曝光/埋点域（sp0.baidu.com/bp.php / hmma / nsclick / miao）、快手联盟 CDN（adukwai.com / adbkwai.com）、UBiX 广告 SDK（ubixai.com / ubixioe.com）、百度 HTTPDNS 绕过防线、贴吧混合广告弹窗 H5（hybrid-business-ad）及双协议（JSON + Protobuf）深度净化；默认关闭贴吧长连接 Socket 与所有广告 SDK 初始化。
+#!category=去广告
+#!system=ios
+#!arguments=filter_video:0,clean_yundialog:1,debug:0
+#!arguments-desc=filter_video: 1=推荐页同时过滤视频贴，0=保留视频贴（默认 0）\nclean_yundialog: 1=屏蔽贴吧云控营销/抽奖/赏金弹窗（hybrid-business-ad 等），0=保留（默认 1）\ndebug: 1=输出 JSON 净化脚本日志，0=静默（默认 0）
+
+[Rule]
+# ── 1. 百度贴吧自研 NAD/AFD 开屏与投放域（实测 NADSplashPool.data & com.baidu.tieba.plist 全部直连放行！）──
+DOMAIN,afd.baidu.com,REJECT,pre-matching
+DOMAIN,afdconf.baidu.com,REJECT,pre-matching
+DOMAIN,pn.baidu.com,REJECT,pre-matching
+DOMAIN,nadvideo2.baidu.com,REJECT,pre-matching
+DOMAIN,dup.baidustatic.com,REJECT,pre-matching
+DOMAIN,cpro.baidustatic.com,REJECT,pre-matching
+DOMAIN,wn.pos.baidu.com,REJECT,pre-matching
+DOMAIN-SUFFIX,pos.baidu.com,REJECT,pre-matching
+DOMAIN-SUFFIX,mobads.baidu.com,REJECT,pre-matching
+DOMAIN,mobads-pre-config.cdn.bcebos.com,REJECT,pre-matching
+DOMAIN,als.baidu.com,REJECT,pre-matching
+DOMAIN,hmma.baidu.com,REJECT,pre-matching
+DOMAIN,nsclick.baidu.com,REJECT,pre-matching
+DOMAIN,miao.baidu.com,REJECT,pre-matching
+
+# ── 2. 百度 HTTPDNS 拦截（防止贴吧通过自研 HTTPDNS 绕过 Surge MITM 与域名规则）──
+DOMAIN,httpdns.baidu.com,REJECT-DROP,pre-matching
+DOMAIN,httpdns.baidubce.com,REJECT-DROP,pre-matching
+DOMAIN,180.76.76.200,REJECT-DROP,pre-matching
+IP-CIDR,180.76.76.200/32,REJECT-DROP,no-resolve
+
+# ── 3. 快手广告联盟 SDK & 素材 CDN（实测 KSUHostManagerConfigStoreKey：adukwai/adbkwai 此前全部直连！）──
+DOMAIN-SUFFIX,e.kuaishou.com,REJECT,pre-matching
+DOMAIN-SUFFIX,e.kuaishou.cn,REJECT,pre-matching
+DOMAIN-SUFFIX,adkwai.com,REJECT,pre-matching
+DOMAIN-SUFFIX,adukwai.com,REJECT,pre-matching
+DOMAIN-SUFFIX,adbkwai.com,REJECT,pre-matching
+
+# ── 4. UBiX 优比客广告 SDK（实测本机 platform_ubix_init=true & Library/ubixad，ubixai.com 此前走代理放行！）──
+DOMAIN-SUFFIX,ubixioe.com,REJECT,pre-matching
+DOMAIN-SUFFIX,ubixai.com,REJECT,pre-matching
+
+# ── 5. 广点通 / 穿山甲 / 度小满埋点 & 图灵盾（实测沙盒存在 tencent_gdtmob / po_csj_dt / datasink.dxmpay）──
+DOMAIN-SUFFIX,gdt.qq.com,REJECT,pre-matching
+DOMAIN-SUFFIX,gdtimg.com,REJECT,pre-matching
+DOMAIN-SUFFIX,ugdtimg.com,REJECT,pre-matching
+DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT,pre-matching
+DOMAIN-SUFFIX,pangolin-dsp-toutiao.com,REJECT,pre-matching
+DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT,pre-matching
+DOMAIN,mazu.m.qq.com,REJECT,pre-matching
+DOMAIN,datasink.dxmpay.com,REJECT,pre-matching
+DOMAIN,datasink.paydxm.com,REJECT,pre-matching
+
+[Map Local]
+# ── 百度 NAD 开屏视频曝光回调 & 开屏广告视频/Lottie 物料兜底（实测 NADSplashPool.data）──
+^https?:\/\/sp0\.baidu\.com\/9q9JcDHa2gU2pMbgoY3K\/bp\.php data-type=tiny-gif status-code=200
+^https?:\/\/dss\d+\.bdstatic\.com\/-0U0bnSm1A5BphGlnYG\/(?:cae-legoup-video-target|tam-ogel)\/ data-type=text data="" status-code=200
+# ── 贴吧离线混合商业广告页 & 营销弹窗页阻断（实测 WebKitCacheRoot/hybrid-business-ad）──
+^https?:\/\/tieba\.baidu\.com\/mo\/q\/hybrid-business-ad\/(?:618adPopup|awardPopup|bountyTask|brand|brand2) data-type=text data="" status-code=200
+^https?:\/\/tieba\.baidu\.com\/mo\/q\/hybrid-main-dialog\/(?:jingdong|frsTaskDialog|taskWinPopup|punchTaskPopup|goodsChooseDialog|starFlipCard|commonFlipCard|genericFlipCard|springFlipCard|npsSecondaryPopup) data-type=text data="" status-code=200
+^https?:\/\/tieba\.baidu\.com\/mo\/q\/worldcupredpacket data-type=text data="" status-code=200
+
+[Script]
+# ── 1. 贴吧 JSON 协议净化（实测增强版：关闭 UBiX/GDT/CSJ/KS/BQT 初始化、关停 Bear/PLG/Fun 开屏与云弹窗、强制关闭 LCS 长连接、净化贴吧列表/正文/看图/弹窗）──
+tieba-wq-json = type=http-response,pattern=^https?:\/\/(?:tiebac|c\.tieba|tieba)\.baidu\.com\/(?:c\/(?:s\/sync|f\/(?:ad\/getSplashAd|frs\/(?:page|threadlist|generalTabList)|pb\/(?:pic)?page|excellent\/personalized|dialog\/showDialog))(?:\?|$)|tiebaads\/commonbatch\?),requires-body=1,max-size=2621440,timeout=5,argument="filter_video={{{filter_video}}}&clean_yundialog={{{clean_yundialog}}}&debug={{{debug}}}",script-path=https://raw.githubusercontent.com/DevCoz/Ruleset/refs/heads/Pv/Js/tieba-json-wq.js
+
+# ── 2. 贴吧 Protobuf 协议净化（零依赖手写 Wire-Level 二进制剪枝，无损保留全部未知字段，支持 frs/page、pb/page(302001+309751)、adBid、getFeedAd、personalized、threadlist、generalTabList）──
+tieba-wq-proto = type=http-response,pattern=^https?:\/\/(?:tiebac|c\.tieba)\.baidu\.com\/c\/(?:b\/ad\/adBid|f\/(?:frs\/(?:page|threadlist|generalTabList)|ad\/getFeedAd|pb\/page|excellent\/personalized))\?cmd,requires-body=1,binary-body-mode=1,max-size=-1,timeout=10,argument="filter_video={{{filter_video}}}&debug={{{debug}}}",script-path=https://raw.githubusercontent.com/DevCoz/Ruleset/refs/heads/Pv/Js/tieba-proto-wq.js
+
+[MITM]
+hostname = %APPEND% tiebac.baidu.com, c.tieba.baidu.com, tieba.baidu.com, sp0.baidu.com, dss0.bdstatic.com
+h2 = true
+auto-quic-block = true
