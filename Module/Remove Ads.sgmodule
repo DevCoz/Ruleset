@@ -34,4 +34,4 @@ URL-REGEX,^https?://api\.kkmh\.com/.+(ad|advertisement)/,REJECT
 ^https:\/\/frodo\.douban\.com\/api\/v\d\/search\/found_words data-type=text data="{}" status-code=200
 
 [MITM]
-hostname = %APPEND% api.douban.com, m.douban.com, api.kkmh.com, goblin.hupu.com
+hostname = %APPEND% api.douban.com, frodo.douban.com, m.douban.com, api.kkmh.com, goblin.hupu.com
