@@ -71,6 +71,6 @@ tieba-wq-json = type=http-response,pattern=^https?:\/\/(?:tiebac|c\.tieba|tieba)
 tieba-wq-proto = type=http-response,pattern=^https?:\/\/(?:tiebac|c\.tieba)\.baidu\.com\/c\/(?:b\/ad\/adBid|f\/(?:frs\/(?:page|threadlist|generalTabList)|ad\/getFeedAd|pb\/page|excellent\/personalized))\?.*cmd=,requires-body=1,binary-body-mode=1,max-size=-1,timeout=10,argument="filter_video={{{filter_video}}}&debug={{{debug}}}",script-path=https://raw.githubusercontent.com/DevCoz/Ruleset/refs/heads/Pv/Js/tieba-proto-wq.js
 
 [MITM]
-hostname = %APPEND% tiebac.baidu.com, c.tieba.baidu.com, tieba.baidu.com, sp0.baidu.com, dss0.bdstatic.com
+hostname = %APPEND% tiebac.baidu.com, c.tieba.baidu.com, tieba.baidu.com, sp0.baidu.com, dss*.bdstatic.com
 h2 = true
 auto-quic-block = true
